@@ -1,11 +1,16 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "@/types/database.types";
+import { DEV_MODE_COOKIE, isDevModeAllowed } from "@/lib/dev-auth";
 
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
     request,
   });
+
+  const isDashboardRoute = request.nextUrl.pathname.startsWith("/dashboard");
+  const isDevBypassActive =
+    isDevModeAllowed() && request.cookies.get(DEV_MODE_COOKIE)?.value === "1";
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
   const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
@@ -35,10 +40,12 @@ export async function updateSession(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const isDashboardRoute = request.nextUrl.pathname.startsWith("/dashboard");
-
   // Role-based route guard for /dashboard
   if (isDashboardRoute) {
+    if (!user && isDevBypassActive) {
+      return supabaseResponse;
+    }
+
     if (!user) {
       const url = request.nextUrl.clone();
       url.pathname = "/login";

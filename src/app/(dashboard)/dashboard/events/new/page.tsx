@@ -167,7 +167,7 @@ export default function CreateEventPage() {
               helperText={
                 ticketPriceDollars === 0
                   ? "Open complimentary entry · No payment collected"
-                  : `Paid ticket pass · Recorded as ${Math.round(ticketPriceDollars * 100)} cents`
+                  : "Paid ticket pass"
               }
             />
 
