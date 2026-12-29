@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { LayoutDashboard, LogOut } from "lucide-react";
+import { LayoutDashboard, LogOut, ClipboardCheck } from "lucide-react";
 import { Button } from "../ui/button";
 
 interface NavbarProps {
@@ -53,13 +53,22 @@ export function Navbar({ user }: NavbarProps) {
         {/* Navigation links */}
         <nav className="hidden md:flex items-center gap-7 text-xs font-sans tracking-tight">
           {user && (
-            <Link
-              href="/dashboard"
-              className="text-[#9ba0aa] hover:text-[#f4f3ef] transition-colors flex items-center gap-1.5"
-            >
-              <LayoutDashboard className="w-3.5 h-3.5 text-[#7d8290]" />
-              Organizer Desk
-            </Link>
+            <>
+              <Link
+                href="/dashboard"
+                className="text-[#9ba0aa] hover:text-[#f4f3ef] transition-colors flex items-center gap-1.5"
+              >
+                <LayoutDashboard className="w-3.5 h-3.5 text-[#7d8290]" />
+                My Events
+              </Link>
+              <Link
+                href="/my-responses"
+                className="text-[#9ba0aa] hover:text-[#f4f3ef] transition-colors flex items-center gap-1.5"
+              >
+                <ClipboardCheck className="w-3.5 h-3.5 text-[#7d8290]" />
+                My Responses
+              </Link>
+            </>
           )}
         </nav>
 
@@ -73,13 +82,19 @@ export function Navbar({ user }: NavbarProps) {
                 </span>
                 <span className="text-[10px] text-[#7d8290] font-mono mt-0.5 flex items-center gap-1">
                   <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 inline-block" />
-                  Organizer
+                  {user.email}
                 </span>
               </div>
 
+              <Link href="/my-responses" className="md:hidden">
+                <Button size="sm" variant="ghost" className="text-xs text-[#9ba0aa] hover:text-[#f4f3ef]">
+                  Responses
+                </Button>
+              </Link>
+
               <Link href="/dashboard">
                 <Button size="sm" variant="secondary" className="text-xs">
-                  Desk
+                  Dashboard
                 </Button>
               </Link>
 

@@ -108,7 +108,7 @@ export function EventCard({ event }: EventCardProps) {
           </Link>
           <Link href={`/dashboard/events/${event.id}`} className="flex-1">
             <Button size="sm" variant="secondary" className="w-full text-xs gap-1.5 justify-center">
-              <span>Check-in Desk</span>
+              <span>View Responses</span>
               <ArrowRight className="w-3 h-3 text-[#7d8290]" />
             </Button>
           </Link>

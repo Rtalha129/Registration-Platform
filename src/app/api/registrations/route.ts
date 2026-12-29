@@ -8,21 +8,54 @@ export async function GET(request: NextRequest) {
   try {
     const session = await getOrganizerSession();
 
-    if (!session.isAuthenticated || !session.user || !session.isOrganizer) {
+    if (!session.isAuthenticated || !session.user) {
       return NextResponse.json(
-        { error: "Unauthorized. Event Organizers only." },
-        { status: 403 }
+        { error: "Unauthorized. Please sign in first." },
+        { status: 401 }
       );
     }
 
     const url = new URL(request.url);
+    const mine = url.searchParams.get("mine") === "true";
     const eventId = url.searchParams.get("eventId");
+    const supabase = await createClient();
 
-    if (!eventId) {
-      return NextResponse.json({ error: "eventId is required" }, { status: 400 });
+    if (mine) {
+      const { data, error } = await supabase
+        .from("registrations")
+        .select("*, events(id, title, description, custom_fields, ticket_price, currency, created_at)")
+        .ilike("attendee_email", session.user.email)
+        .order("created_at", { ascending: false });
+
+      if (error) {
+        return NextResponse.json({ error: error.message }, { status: 500 });
+      }
+
+      return NextResponse.json({ registrations: data || [] });
     }
 
-    const supabase = await createClient();
+    if (!eventId) {
+      return NextResponse.json({ error: "eventId or mine=true is required" }, { status: 400 });
+    }
+
+    // Verify the requester owns this event before returning guest responses
+    const { data: event, error: eventErr } = await supabase
+      .from("events")
+      .select("id, user_id")
+      .eq("id", eventId)
+      .single();
+
+    if (eventErr || !event) {
+      return NextResponse.json({ error: "Event not found" }, { status: 404 });
+    }
+
+    if (event.user_id !== session.user.id && session.user.role !== "admin") {
+      return NextResponse.json(
+        { error: "Forbidden: You do not own this event." },
+        { status: 403 }
+      );
+    }
+
     const { data, error } = await supabase
       .from("registrations")
       .select("*")
@@ -52,6 +85,7 @@ export async function POST(request: NextRequest) {
     }
 
     const { event_id, attendee_name, attendee_email, form_data } = parseResult.data;
+    const normalizedEmail = attendee_email.trim().toLowerCase();
 
     // Fetch the target event to check ticket price
     const supabase = await createClient();
@@ -75,8 +109,8 @@ export async function POST(request: NextRequest) {
       .from("registrations")
       .insert({
         event_id,
-        attendee_name,
-        attendee_email,
+        attendee_name: attendee_name.trim(),
+        attendee_email: normalizedEmail,
         form_data,
         payment_status,
         stripe_payment_id,

@@ -1,4 +1,6 @@
+import { cookies } from "next/headers";
 import { createClient } from "./supabase/server";
+import { DEV_MODE_COOKIE, DEV_ORGANIZER_USER, isDevModeAllowed } from "./dev-auth";
 import type { User } from "@/types/models";
 
 export interface AuthSession {
@@ -7,9 +9,24 @@ export interface AuthSession {
   isAuthenticated: boolean;
 }
 
+async function getDevFallbackSession(): Promise<AuthSession | null> {
+  if (!isDevModeAllowed()) return null;
+
+  const cookieStore = await cookies();
+  if (cookieStore.get(DEV_MODE_COOKIE)?.value !== "1") return null;
+
+  return {
+    user: DEV_ORGANIZER_USER,
+    isOrganizer: true,
+    isAuthenticated: true,
+  };
+}
+
 /**
  * Server-side helper to get the currently authenticated organizer session.
  * Queries Supabase Auth SSR and verifies the organizer role from public.users.
+ * In local development only, falls back to the Developer Mode mock organizer
+ * when the dev-mode cookie is enabled and no real Supabase session exists.
  */
 export async function getOrganizerSession(): Promise<AuthSession> {
   try {
@@ -20,6 +37,9 @@ export async function getOrganizerSession(): Promise<AuthSession> {
     } = await supabase.auth.getUser();
 
     if (error || !authUser) {
+      const devSession = await getDevFallbackSession();
+      if (devSession) return devSession;
+
       return {
         user: null,
         isOrganizer: false,
@@ -73,6 +93,9 @@ export async function getOrganizerSession(): Promise<AuthSession> {
     };
   } catch (err) {
     console.error("Auth session check error:", err);
+    const devSession = await getDevFallbackSession().catch(() => null);
+    if (devSession) return devSession;
+
     return {
       user: null,
       isOrganizer: false,

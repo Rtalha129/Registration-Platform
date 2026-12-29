@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Calendar, Ticket, Compass, CheckCircle } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import { getOrganizerSession } from "@/lib/auth";
 import { DynamicRegistrationForm } from "@/components/events/dynamic-registration-form";
 import { formatTicketPrice, formatDate } from "@/lib/utils";
 import type { EventWithParsedFields, CustomField } from "@/types/models";
@@ -32,7 +33,10 @@ async function getPublicEvent(id: string): Promise<EventWithParsedFields | null>
 
 export default async function PublicEventPage({ params }: PublicEventPageProps) {
   const { id } = await params;
-  const event = await getPublicEvent(id);
+  const [event, session] = await Promise.all([
+    getPublicEvent(id),
+    getOrganizerSession(),
+  ]);
 
   if (!event) {
     notFound();
@@ -146,7 +150,14 @@ export default async function PublicEventPage({ params }: PublicEventPageProps) 
                 </p>
               </div>
 
-              <DynamicRegistrationForm event={event} />
+              <DynamicRegistrationForm
+                event={event}
+                initialUser={
+                  session.user
+                    ? { name: session.user.name || "", email: session.user.email }
+                    : undefined
+                }
+              />
             </div>
           </div>
         </div>

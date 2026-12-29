@@ -13,7 +13,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { formatDate } from "@/lib/utils";
+import { formatDate, formatFormResponses } from "@/lib/utils";
 import type { Registration, EventWithParsedFields } from "@/types/models";
 
 interface CheckInScannerProps {
@@ -314,6 +314,9 @@ export function CheckInScanner({ event, initialRegistrations }: CheckInScannerPr
                       )}
                     </div>
                     <span className="text-xs text-[#787c88]">{reg.attendee_email}</span>
+                    <span className="block text-[11px] font-mono text-[#6c707d] mt-0.5">
+                      Submitted: {formatDate(reg.created_at)}
+                    </span>
 
                     {/* Check-in timestamp */}
                     {reg.checked_in_at && (
@@ -360,20 +363,37 @@ export function CheckInScanner({ event, initialRegistrations }: CheckInScannerPr
                 </div>
               </div>
 
-              {/* Dynamic JSONB Questionnaire Chips */}
-              {reg.form_data && Object.keys(reg.form_data).length > 0 && (
-                <div className="mt-3 pt-3 border-t border-white/[0.05] flex flex-wrap gap-1.5 text-xs">
-                  {Object.entries(reg.form_data).map(([key, val]) => (
-                    <span
-                      key={key}
-                      className="px-2 py-0.5 rounded-md bg-[#0c0d10] border border-white/[0.06] text-[#b4b7c2] text-[11px] font-sans"
-                    >
-                      <span className="text-[#6c707d] mr-1.5 capitalize">{key.replace(/_/g, " ")}:</span>
-                      {String(val)}
+              {/* Dynamic JSONB Questionnaire Responses */}
+              {(() => {
+                const answers = formatFormResponses(
+                  (reg.form_data || {}) as Record<string, any>,
+                  event.custom_fields
+                );
+                if (answers.length === 0) return null;
+
+                return (
+                  <div className="mt-3.5 pt-3.5 border-t border-white/[0.06] space-y-2">
+                    <span className="text-[10px] font-mono uppercase tracking-wider text-[#6c707d] block">
+                      Submitted Responses
                     </span>
-                  ))}
-                </div>
-              )}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                      {answers.map((item) => (
+                        <div
+                          key={item.key}
+                          className="px-3 py-2 rounded-lg bg-[#0c0d10] border border-white/[0.06]"
+                        >
+                          <span className="text-[10px] font-mono uppercase tracking-wide text-[#6c707d] block">
+                            {item.label}
+                          </span>
+                          <span className="text-xs text-[#e4e6ed] font-sans mt-0.5 block whitespace-pre-line break-words">
+                            {item.value}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
           ))
         ) : (

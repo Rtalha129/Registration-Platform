@@ -1,11 +1,18 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "@/types/database.types";
+import { DEV_MODE_COOKIE, isDevModeAllowed } from "@/lib/dev-auth";
 
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
     request,
   });
+
+  const pathname = request.nextUrl.pathname;
+  const isProtectedRoute =
+    pathname.startsWith("/dashboard") || pathname.startsWith("/my-responses");
+  const isDevBypassActive =
+    isDevModeAllowed() && request.cookies.get(DEV_MODE_COOKIE)?.value === "1";
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
   const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
@@ -35,22 +42,17 @@ export async function updateSession(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const isDashboardRoute = request.nextUrl.pathname.startsWith("/dashboard");
+  // Require an authenticated session for /dashboard and /my-responses.
+  // Any signed-in user can create events and view their own submitted responses.
+  if (isProtectedRoute) {
+    if (!user && isDevBypassActive) {
+      return supabaseResponse;
+    }
 
-  // Role-based route guard for /dashboard
-  if (isDashboardRoute) {
     if (!user) {
       const url = request.nextUrl.clone();
       url.pathname = "/login";
-      url.searchParams.set("redirect", request.nextUrl.pathname);
-      return NextResponse.redirect(url);
-    }
-
-    const role = user.user_metadata?.role || "organizer";
-    if (role !== "organizer" && role !== "admin") {
-      const url = request.nextUrl.clone();
-      url.pathname = "/";
-      url.searchParams.set("error", "unauthorized_organizer_only");
+      url.searchParams.set("redirect", pathname);
       return NextResponse.redirect(url);
     }
   }

@@ -2,7 +2,7 @@
 
 import { useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowRight, AlertCircle } from "lucide-react";
+import { ArrowRight, AlertCircle, Terminal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { createClient } from "@/lib/supabase/client";
@@ -19,7 +19,30 @@ function LoginForm() {
   const [password, setPassword] = useState("");
   const [role, setRole] = useState<"organizer" | "attendee">("organizer");
   const [isLoading, setIsLoading] = useState(false);
+  const [isDevLoading, setIsDevLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const showDevModeButton = process.env.NODE_ENV === "development";
+
+  // Local-only Developer Mode bypass
+  const handleDevModeLogin = async () => {
+    setIsDevLoading(true);
+    setError(null);
+
+    try {
+      const res = await fetch("/api/auth/dev-login", { method: "POST" });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || "Developer mode is only available in local development.");
+      }
+
+      router.push(redirectPath);
+      router.refresh();
+    } catch (err: any) {
+      setError(err.message || "Could not enter developer mode.");
+      setIsDevLoading(false);
+    }
+  };
 
   // Sign In handler
   const handleEmailLogin = async (e: React.FormEvent) => {
@@ -302,6 +325,25 @@ function LoginForm() {
               </>
             )}
           </div>
+
+          {showDevModeButton && (
+            <div className="pt-4 border-t border-dashed border-amber-500/25 space-y-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="md"
+                onClick={handleDevModeLogin}
+                isLoading={isDevLoading}
+                className="w-full text-xs font-mono border-amber-500/40 bg-amber-500/10 text-amber-200 hover:bg-amber-500/20 hover:border-amber-400/60"
+              >
+                <Terminal className="w-3.5 h-3.5 mr-2" />
+                Developer Mode
+              </Button>
+              <p className="text-[11px] font-mono text-zinc-500 text-center">
+                Local dev only · bypasses login credentials
+              </p>
+            </div>
+          )}
         </div>
       </div>
     </div>
