@@ -49,7 +49,7 @@ async function getEventWithRegistrations(eventId: string) {
 
 export default async function EventDetailPage({ params }: EventDetailPageProps) {
   const { id } = await params;
-  await getOrganizerSession();
+  const session = await getOrganizerSession();
 
   const data = await getEventWithRegistrations(id);
   if (!data) {
@@ -57,6 +57,13 @@ export default async function EventDetailPage({ params }: EventDetailPageProps) 
   }
 
   const { event, registrations } = data;
+
+  if (
+    !session.user ||
+    (event.user_id !== session.user.id && session.user.role !== "admin")
+  ) {
+    notFound();
+  }
 
   return (
     <div className="space-y-6">

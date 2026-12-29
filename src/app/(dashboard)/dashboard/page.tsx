@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Plus, BookOpen, Layers } from "lucide-react";
+import { Plus, BookOpen, Layers, ClipboardCheck } from "lucide-react";
 import { getOrganizerSession } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { Button } from "@/components/ui/button";
@@ -65,12 +65,52 @@ async function getOrganizerDashboardData(userId: string) {
   }
 }
 
+async function getMyResponseCount(email: string): Promise<number> {
+  try {
+    const supabase = await createClient();
+    const { count } = await supabase
+      .from("registrations")
+      .select("id", { count: "exact", head: true })
+      .ilike("attendee_email", email);
+
+    return count || 0;
+  } catch {
+    return 0;
+  }
+}
+
 export default async function DashboardPage() {
   const session = await getOrganizerSession();
-  const { events, stats } = await getOrganizerDashboardData(session.user!.id);
+  const [{ events, stats }, myResponsesCount] = await Promise.all([
+    getOrganizerDashboardData(session.user!.id),
+    getMyResponseCount(session.user!.email),
+  ]);
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-8">
+      {/* Navigation Tabs: My Events | My Responses */}
+      <div className="flex items-center gap-2 border-b border-white/[0.08] pb-4">
+        <Link
+          href="/dashboard"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-medium bg-[#e07a5f]/15 text-[#f4f3ef] border border-[#e07a5f]/30"
+        >
+          <Layers className="w-3.5 h-3.5 text-[#e07a5f]" />
+          My Events
+          <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-black/30 text-[#e07a5f]">
+            {events.length}
+          </span>
+        </Link>
+        <Link
+          href="/my-responses"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-medium text-zinc-400 hover:text-[#f4f3ef] hover:bg-white/[0.04] transition-colors"
+        >
+          <ClipboardCheck className="w-3.5 h-3.5" />
+          My Responses
+          <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-white/[0.06] text-zinc-300">
+            {myResponsesCount}
+          </span>
+        </Link>
+      </div>
       {/* Studio Desk Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-6 pb-6 border-b border-white/[0.08]">
         <div className="space-y-2">

@@ -10,12 +10,16 @@ import type { EventWithParsedFields } from "@/types/models";
 
 interface DynamicRegistrationFormProps {
   event: EventWithParsedFields;
+  initialUser?: {
+    name: string;
+    email: string;
+  };
 }
 
-export function DynamicRegistrationForm({ event }: DynamicRegistrationFormProps) {
+export function DynamicRegistrationForm({ event, initialUser }: DynamicRegistrationFormProps) {
   const router = useRouter();
-  const [attendeeName, setAttendeeName] = useState("");
-  const [attendeeEmail, setAttendeeEmail] = useState("");
+  const [attendeeName, setAttendeeName] = useState(initialUser?.name || "");
+  const [attendeeEmail, setAttendeeEmail] = useState(initialUser?.email || "");
   const [formData, setFormData] = useState<Record<string, any>>({});
   const [cardNumber, setCardNumber] = useState("");
   const [cardExpiry, setCardExpiry] = useState("");

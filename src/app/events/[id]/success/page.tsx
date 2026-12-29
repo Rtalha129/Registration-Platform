@@ -1,8 +1,10 @@
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getOrganizerSession } from "@/lib/auth";
 import { TicketBadge } from "@/components/events/ticket-badge";
 import { SuccessReceiptActions } from "@/components/events/success-receipt-actions";
-import type { Registration } from "@/types/models";
+import { formatFormResponses } from "@/lib/utils";
+import type { CustomField, Registration } from "@/types/models";
 
 export const dynamic = "force-dynamic";
 
@@ -48,12 +50,25 @@ export default async function RegistrationSuccessPage({
   const { id } = await params;
   const { token } = await searchParams;
 
-  const data = await getRegistrationData(id, token);
+  const [data, session] = await Promise.all([
+    getRegistrationData(id, token),
+    getOrganizerSession(),
+  ]);
   if (!data) {
     notFound();
   }
 
   const { event, registration } = data;
+  const isOwner = Boolean(
+    session.user && (event.user_id === session.user.id || session.user.role === "admin")
+  );
+  const customFields = Array.isArray(event.custom_fields)
+    ? (event.custom_fields as unknown as CustomField[])
+    : [];
+  const submittedAnswers = formatFormResponses(
+    (registration.form_data || {}) as Record<string, any>,
+    customFields
+  );
 
   return (
     <div className="flex-1 py-14 px-4 sm:px-6 lg:px-8">
@@ -80,8 +95,42 @@ export default async function RegistrationSuccessPage({
           <TicketBadge registration={registration as Registration} event={event} />
         </div>
 
+        {/* Submitted Form Responses */}
+        {submittedAnswers.length > 0 && (
+          <div className="editorial-card p-6 text-left space-y-4">
+            <div className="border-b border-white/[0.06] pb-3">
+              <span className="font-mono text-[10px] tracking-widest text-[#e07a5f] uppercase block">
+                Your Submission
+              </span>
+              <h2 className="font-serif text-xl text-[#f4f3ef] font-normal mt-0.5">
+                Recorded Responses
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {submittedAnswers.map((item) => (
+                <div
+                  key={item.key}
+                  className="p-3 rounded-xl bg-[#0c0d10] border border-white/[0.06]"
+                >
+                  <span className="text-[10px] font-mono uppercase tracking-wider text-zinc-500 block">
+                    {item.label}
+                  </span>
+                  <span className="text-xs text-[#f4f3ef] mt-0.5 block whitespace-pre-line break-words">
+                    {item.value}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Email Dispatched Receipt Notice & Print Actions */}
-        <SuccessReceiptActions registration={registration as Registration} event={event} />
+        <SuccessReceiptActions
+          registration={registration as Registration}
+          event={event}
+          isEventOwner={isOwner}
+        />
       </div>
     </div>
   );

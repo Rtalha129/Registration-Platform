@@ -14,10 +14,6 @@ export default async function DashboardLayout({
     redirect("/login?redirect=/dashboard");
   }
 
-  if (!session.isOrganizer) {
-    redirect("/?error=unauthorized_organizer_only");
-  }
-
   const inDevMode = isDevUser(session.user);
 
   return (

@@ -6,10 +6,10 @@ export async function POST(request: NextRequest) {
   try {
     const session = await getOrganizerSession();
 
-    if (!session.isAuthenticated || !session.user || !session.isOrganizer) {
+    if (!session.isAuthenticated || !session.user) {
       return NextResponse.json(
-        { error: "Unauthorized. Event Organizers only." },
-        { status: 403 }
+        { error: "Unauthorized. Please sign in first." },
+        { status: 401 }
       );
     }
 

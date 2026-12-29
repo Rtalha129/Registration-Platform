@@ -8,7 +8,9 @@ export async function updateSession(request: NextRequest) {
     request,
   });
 
-  const isDashboardRoute = request.nextUrl.pathname.startsWith("/dashboard");
+  const pathname = request.nextUrl.pathname;
+  const isProtectedRoute =
+    pathname.startsWith("/dashboard") || pathname.startsWith("/my-responses");
   const isDevBypassActive =
     isDevModeAllowed() && request.cookies.get(DEV_MODE_COOKIE)?.value === "1";
 
@@ -40,8 +42,9 @@ export async function updateSession(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  // Role-based route guard for /dashboard
-  if (isDashboardRoute) {
+  // Require an authenticated session for /dashboard and /my-responses.
+  // Any signed-in user can create events and view their own submitted responses.
+  if (isProtectedRoute) {
     if (!user && isDevBypassActive) {
       return supabaseResponse;
     }
@@ -49,15 +52,7 @@ export async function updateSession(request: NextRequest) {
     if (!user) {
       const url = request.nextUrl.clone();
       url.pathname = "/login";
-      url.searchParams.set("redirect", request.nextUrl.pathname);
-      return NextResponse.redirect(url);
-    }
-
-    const role = user.user_metadata?.role || "organizer";
-    if (role !== "organizer" && role !== "admin") {
-      const url = request.nextUrl.clone();
-      url.pathname = "/";
-      url.searchParams.set("error", "unauthorized_organizer_only");
+      url.searchParams.set("redirect", pathname);
       return NextResponse.redirect(url);
     }
   }

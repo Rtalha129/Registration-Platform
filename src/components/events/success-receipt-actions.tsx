@@ -2,21 +2,32 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Printer, Mail, CheckCircle, X, ShieldCheck, Receipt, Plus } from "lucide-react";
+import { Printer, Mail, CheckCircle, X, ShieldCheck, Receipt, ClipboardCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { formatTicketPrice, formatDate } from "@/lib/utils";
-import type { Event, Registration } from "@/types/models";
+import { formatTicketPrice, formatDate, formatFormResponses } from "@/lib/utils";
+import type { CustomField, Event, Registration } from "@/types/models";
 
 interface SuccessReceiptActionsProps {
   registration: Registration;
   event: Event;
+  isEventOwner?: boolean;
 }
 
-export function SuccessReceiptActions({ registration, event }: SuccessReceiptActionsProps) {
+export function SuccessReceiptActions({
+  registration,
+  event,
+  isEventOwner = false,
+}: SuccessReceiptActionsProps) {
   const [showEmailReceipt, setShowEmailReceipt] = useState(false);
   const isFree = registration.payment_status === "free";
   const receiptNumber = `RCPT-${new Date().getFullYear()}-${registration.id.slice(0, 8).toUpperCase()}`;
-  const formData = (registration.form_data || {}) as Record<string, any>;
+  const customFields = Array.isArray(event.custom_fields)
+    ? (event.custom_fields as unknown as CustomField[])
+    : [];
+  const formattedAnswers = formatFormResponses(
+    (registration.form_data || {}) as Record<string, any>,
+    customFields
+  );
 
   const handlePrint = () => {
     if (typeof window !== "undefined") {
@@ -66,19 +77,21 @@ export function SuccessReceiptActions({ registration, event }: SuccessReceiptAct
           Print Receipt & Pass
         </Button>
 
-        <Link href={`/dashboard/events/${event.id}`} className="w-full sm:w-auto">
+        <Link href="/my-responses" className="w-full sm:w-auto">
           <Button variant="outline" size="md" className="gap-2 text-xs w-full sm:w-auto">
-            <ShieldCheck className="w-4 h-4 text-[#e07a5f]" />
-            Organizer Desk Scanner
+            <ClipboardCheck className="w-4 h-4 text-[#e07a5f]" />
+            View All My Responses
           </Button>
         </Link>
 
-        <Link href="/dashboard/events/new" className="w-full sm:w-auto">
-          <Button variant="ghost" size="md" className="gap-2 text-xs text-zinc-400 hover:text-white w-full sm:w-auto">
-            <Plus className="w-3.5 h-3.5" />
-            Create Your Own Form
-          </Button>
-        </Link>
+        {isEventOwner && (
+          <Link href={`/dashboard/events/${event.id}`} className="w-full sm:w-auto">
+            <Button variant="ghost" size="md" className="gap-2 text-xs text-zinc-400 hover:text-white w-full sm:w-auto">
+              <ShieldCheck className="w-4 h-4 text-[#e07a5f]" />
+              View Event Responses
+            </Button>
+          </Link>
+        )}
       </div>
 
       {/* Modal: View Dispatched Email Receipt */}
@@ -143,17 +156,17 @@ export function SuccessReceiptActions({ registration, event }: SuccessReceiptAct
             </div>
 
             {/* Form Responses Submitted */}
-            {Object.keys(formData).length > 0 && (
+            {formattedAnswers.length > 0 && (
               <div className="space-y-2">
                 <span className="text-[11px] font-mono uppercase tracking-wider text-zinc-500 block">
                   Responses Captured in Form
                 </span>
                 <div className="p-3.5 rounded-xl bg-white/[0.02] border border-white/[0.06] space-y-2 text-xs">
-                  {Object.entries(formData).map(([key, val]) => (
-                    <div key={key} className="flex justify-between gap-4">
-                      <span className="text-zinc-400 capitalize">{key.replace(/_/g, " ")}:</span>
-                      <span className="text-zinc-200 font-medium text-right">
-                        {typeof val === "boolean" ? (val ? "Yes" : "No") : String(val)}
+                  {formattedAnswers.map((item) => (
+                    <div key={item.key} className="flex justify-between gap-4">
+                      <span className="text-zinc-400">{item.label}:</span>
+                      <span className="text-zinc-200 font-medium text-right whitespace-pre-line break-words">
+                        {item.value}
                       </span>
                     </div>
                   ))}
